@@ -28,7 +28,7 @@ jobs:
       - run:
           name: Test calculadora
           command: mvn test -Dtest =CalculadoraTest
-                - run:
+      - run:
           name: Test UsuarioServicio
           command: mvn test -Dtest =UsuarioServicioTest
 
