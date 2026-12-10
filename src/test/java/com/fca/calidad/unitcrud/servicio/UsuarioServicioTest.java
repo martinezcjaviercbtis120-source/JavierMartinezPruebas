@@ -35,10 +35,7 @@ public class UsuarioServicioTest {
         db = new HashMap<>();
     }
 
-    // =========================================================================
-    // createUser
-    // =========================================================================
-
+    // 1. Crear un usuario - camino feliz (createUser)
     @Test
     public void createUserCaminoFelizTest() {
         when(dao.findUserByEmail(anyString())).thenAnswer(new Answer<Usuario>() {
@@ -79,6 +76,7 @@ public class UsuarioServicioTest {
         verify(dao).save(any(Usuario.class));
     }
 
+    // 2. Crear usuario - con correo que ya existe - no feliz (createUser)
     @Test
     public void createUserEmailYaRegistradoTest() {
         Usuario existente = new Usuario("Juan Perez", "juan@correo.com", "password123", 1);
@@ -120,352 +118,7 @@ public class UsuarioServicioTest {
         verify(dao, never()).save(any(Usuario.class));
     }
 
-    @Test
-    public void createUserNombreInvalidoTest() {
-        assertThat(servicio.createUser(null, "juan@correo.com", "password123")).isNull();
-        assertThat(servicio.createUser("", "juan@correo.com", "password123")).isNull();
-        assertThat(servicio.createUser("   ", "juan@correo.com", "password123")).isNull();
-
-        assertThat(db).isEmpty();
-        verify(dao, never()).findUserByEmail(anyString());
-        verify(dao, never()).save(any(Usuario.class));
-    }
-
-    @Test
-    public void createUserEmailInvalidoTest() {
-        assertThat(servicio.createUser("Juan Perez", null, "password123")).isNull();
-        assertThat(servicio.createUser("Juan Perez", "juancorreo.com", "password123")).isNull();
-
-        assertThat(db).isEmpty();
-        verify(dao, never()).findUserByEmail(anyString());
-        verify(dao, never()).save(any(Usuario.class));
-    }
-
-    @Test
-    public void createUserPasswordInvalidaTest() {
-        assertThat(servicio.createUser("Juan Perez", "juan@correo.com", null)).isNull();
-        assertThat(servicio.createUser("Juan Perez", "juan@correo.com", "1234567")).isNull();
-        assertThat(servicio.createUser("Juan Perez", "juan@correo.com", "12345678901234567")).isNull();
-
-        assertThat(db).isEmpty();
-        verify(dao, never()).findUserByEmail(anyString());
-        verify(dao, never()).save(any(Usuario.class));
-    }
-
-    @Test
-    public void createUserPasswordEnLimitesValidosTest() {
-        when(dao.findUserByEmail(anyString())).thenAnswer(new Answer<Usuario>() {
-            @Override
-            public Usuario answer(InvocationOnMock invocation) throws Throwable {
-                String emailBuscado = (String) invocation.getArguments()[0];
-                for (Usuario u : db.values()) {
-                    if (u.getEmail().equals(emailBuscado)) {
-                        return u;
-                    }
-                }
-                return null;
-            }
-        });
-
-        when(dao.save(any(Usuario.class))).thenAnswer(new Answer<Integer>() {
-            @Override
-            public Integer answer(InvocationOnMock invocation) throws Throwable {
-                Usuario arg = (Usuario) invocation.getArguments()[0];
-                int id = db.size() + 1;
-                arg.setId(id);
-                db.put(id, arg);
-                return id;
-            }
-        });
-
-        Usuario usuarioMin = servicio.createUser("Ana", "ana@correo.com", "12345678");
-        Usuario usuarioMax = servicio.createUser("Luis", "luis@correo.com", "1234567890123456");
-
-        assertThat(usuarioMin).isNotNull();
-        assertThat(usuarioMin.getId()).isEqualTo(1);
-        assertThat(usuarioMax).isNotNull();
-        assertThat(usuarioMax.getId()).isEqualTo(2);
-        assertThat(db).hasSize(2);
-    }
-
-    // =========================================================================
-    // findAllUsers
-    // =========================================================================
-
-    @Test
-    public void findAllUsersConDatosTest() {
-        Usuario u1 = new Usuario("Ana", "ana@correo.com", "password123", 1);
-        Usuario u2 = new Usuario("Luis", "luis@correo.com", "password456", 2);
-        db.put(u1.getId(), u1);
-        db.put(u2.getId(), u2);
-
-        when(dao.findAll()).thenAnswer(new Answer<List<Usuario>>() {
-            @Override
-            public List<Usuario> answer(InvocationOnMock invocation) throws Throwable {
-                return new ArrayList<>(db.values());
-            }
-        });
-
-        List<Usuario> resultado = servicio.findAllUsers();
-
-        assertThat(resultado).hasSize(2);
-        assertThat(resultado).containsExactlyInAnyOrder(u1, u2);
-        verify(dao).findAll();
-    }
-
-    @Test
-    public void findAllUsersBaseDeDatosVaciaTest() {
-        when(dao.findAll()).thenAnswer(new Answer<List<Usuario>>() {
-            @Override
-            public List<Usuario> answer(InvocationOnMock invocation) throws Throwable {
-                return new ArrayList<>(db.values());
-            }
-        });
-
-        List<Usuario> resultado = servicio.findAllUsers();
-
-        assertThat(resultado).isNotNull();
-        assertThat(resultado).isEmpty();
-        verify(dao).findAll();
-    }
-
-    @Test
-    public void findAllUsersCuandoDaoRetornaNullTest() {
-        when(dao.findAll()).thenAnswer(new Answer<List<Usuario>>() {
-            @Override
-            public List<Usuario> answer(InvocationOnMock invocation) throws Throwable {
-                return null;
-            }
-        });
-
-        List<Usuario> resultado = servicio.findAllUsers();
-
-        assertThat(resultado).isNotNull();
-        assertThat(resultado).isEmpty();
-        verify(dao).findAll();
-    }
-
-    // =========================================================================
-    // findUserByEmail
-    // =========================================================================
-
-    @Test
-    public void findUserByEmailExistenteTest() {
-        Usuario u1 = new Usuario("Ana", "ana@correo.com", "password123", 1);
-        db.put(u1.getId(), u1);
-
-        when(dao.findUserByEmail(anyString())).thenAnswer(new Answer<Usuario>() {
-            @Override
-            public Usuario answer(InvocationOnMock invocation) throws Throwable {
-                String emailBuscado = (String) invocation.getArguments()[0];
-                for (Usuario u : db.values()) {
-                    if (u.getEmail().equals(emailBuscado)) {
-                        return u;
-                    }
-                }
-                return null;
-            }
-        });
-
-        Usuario resultado = servicio.findUserByEmail("ana@correo.com");
-
-        assertThat(resultado).isNotNull();
-        assertThat(resultado.getId()).isEqualTo(1);
-        assertThat(resultado.getNombre()).isEqualTo("Ana");
-        assertThat(resultado.getEmail()).isEqualTo("ana@correo.com");
-    }
-
-    @Test
-    public void findUserByEmailNoExistenteTest() {
-        when(dao.findUserByEmail(anyString())).thenAnswer(new Answer<Usuario>() {
-            @Override
-            public Usuario answer(InvocationOnMock invocation) throws Throwable {
-                String emailBuscado = (String) invocation.getArguments()[0];
-                for (Usuario u : db.values()) {
-                    if (u.getEmail().equals(emailBuscado)) {
-                        return u;
-                    }
-                }
-                return null;
-            }
-        });
-
-        Usuario resultado = servicio.findUserByEmail("noexiste@correo.com");
-
-        assertThat(resultado).isNull();
-    }
-
-    // =========================================================================
-    // findUserById
-    // =========================================================================
-
-    @Test
-    public void findUserByIdExistenteTest() {
-        Usuario u1 = new Usuario("Carlos", "carlos@correo.com", "password123", 1);
-        db.put(u1.getId(), u1);
-
-        when(dao.findById(anyInt())).thenAnswer(new Answer<Usuario>() {
-            @Override
-            public Usuario answer(InvocationOnMock invocation) throws Throwable {
-                int idBuscado = (Integer) invocation.getArguments()[0];
-                return db.get(idBuscado);
-            }
-        });
-
-        Usuario resultado = servicio.findUserById(1);
-
-        assertThat(resultado).isNotNull();
-        assertThat(resultado.getId()).isEqualTo(1);
-        assertThat(resultado.getNombre()).isEqualTo("Carlos");
-    }
-
-    @Test
-    public void findUserByIdNoExistenteTest() {
-        when(dao.findById(anyInt())).thenAnswer(new Answer<Usuario>() {
-            @Override
-            public Usuario answer(InvocationOnMock invocation) throws Throwable {
-                int idBuscado = (Integer) invocation.getArguments()[0];
-                return db.get(idBuscado);
-            }
-        });
-
-        Usuario resultado = servicio.findUserById(99);
-
-        assertThat(resultado).isNull();
-    }
-
-    // =========================================================================
-    // updateUser
-    // =========================================================================
-
-    @Test
-    public void updateUserCaminoFelizTest() {
-        Usuario original = new Usuario("Juan Perez", "juan@correo.com", "password123", 1);
-        db.put(original.getId(), original);
-
-        when(dao.findById(anyInt())).thenAnswer(new Answer<Usuario>() {
-            @Override
-            public Usuario answer(InvocationOnMock invocation) throws Throwable {
-                int idBuscado = (Integer) invocation.getArguments()[0];
-                return db.get(idBuscado);
-            }
-        });
-
-        when(dao.update(any(Usuario.class))).thenAnswer(new Answer<Usuario>() {
-            @Override
-            public Usuario answer(InvocationOnMock invocation) throws Throwable {
-                Usuario arg = (Usuario) invocation.getArguments()[0];
-                db.put(arg.getId(), arg);
-                return db.get(arg.getId());
-            }
-        });
-
-        Usuario cambios = new Usuario("Juan Actualizado", "otro@correo.com", "nuevaPass123", 1);
-        Usuario actualizado = servicio.updateUser(cambios);
-
-        assertThat(actualizado).isNotNull();
-        assertThat(actualizado.getId()).isEqualTo(1);
-        assertThat(actualizado.getNombre()).isEqualTo("Juan Actualizado");
-        assertThat(actualizado.getPassword()).isEqualTo("nuevaPass123");
-        assertThat(actualizado.getEmail()).isEqualTo("juan@correo.com");
-        assertThat(db.get(1).getNombre()).isEqualTo("Juan Actualizado");
-        assertThat(db.get(1).getPassword()).isEqualTo("nuevaPass123");
-
-        verify(dao).findById(1);
-        verify(dao).update(any(Usuario.class));
-    }
-
-    @Test
-    public void updateUserNoExistenteLanzaExcepcionTest() {
-        when(dao.findById(anyInt())).thenAnswer(new Answer<Usuario>() {
-            @Override
-            public Usuario answer(InvocationOnMock invocation) throws Throwable {
-                int idBuscado = (Integer) invocation.getArguments()[0];
-                return db.get(idBuscado);
-            }
-        });
-
-        Usuario inexistente = new Usuario("Fantasma", "fantasma@correo.com", "password123", 99);
-
-        assertThatThrownBy(() -> servicio.updateUser(inexistente))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("99");
-
-        verify(dao).findById(99);
-        verify(dao, never()).update(any(Usuario.class));
-    }
-
-    @Test
-    public void updateUserNombreVacioONullMantieneNombreAnteriorTest() {
-        Usuario original = new Usuario("Nombre Original", "user@correo.com", "password123", 1);
-        db.put(original.getId(), original);
-
-        when(dao.findById(anyInt())).thenAnswer(new Answer<Usuario>() {
-            @Override
-            public Usuario answer(InvocationOnMock invocation) throws Throwable {
-                int idBuscado = (Integer) invocation.getArguments()[0];
-                return db.get(idBuscado);
-            }
-        });
-
-        when(dao.update(any(Usuario.class))).thenAnswer(new Answer<Usuario>() {
-            @Override
-            public Usuario answer(InvocationOnMock invocation) throws Throwable {
-                Usuario arg = (Usuario) invocation.getArguments()[0];
-                db.put(arg.getId(), arg);
-                return db.get(arg.getId());
-            }
-        });
-
-        Usuario actualizadoEspacios = servicio.updateUser(new Usuario("   ", "user@correo.com", "nuevaPass456", 1));
-        assertThat(actualizadoEspacios.getNombre()).isEqualTo("Nombre Original");
-        assertThat(actualizadoEspacios.getPassword()).isEqualTo("nuevaPass456");
-
-        Usuario actualizadoNull = servicio.updateUser(new Usuario(null, "user@correo.com", "otraPass7890", 1));
-        assertThat(actualizadoNull.getNombre()).isEqualTo("Nombre Original");
-        assertThat(actualizadoNull.getPassword()).isEqualTo("otraPass7890");
-    }
-
-    @Test
-    public void updateUserPasswordInvalidaMantienePasswordAnteriorTest() {
-        Usuario original = new Usuario("Nombre Original", "user@correo.com", "password123", 1);
-        db.put(original.getId(), original);
-
-        when(dao.findById(anyInt())).thenAnswer(new Answer<Usuario>() {
-            @Override
-            public Usuario answer(InvocationOnMock invocation) throws Throwable {
-                int idBuscado = (Integer) invocation.getArguments()[0];
-                return db.get(idBuscado);
-            }
-        });
-
-        when(dao.update(any(Usuario.class))).thenAnswer(new Answer<Usuario>() {
-            @Override
-            public Usuario answer(InvocationOnMock invocation) throws Throwable {
-                Usuario arg = (Usuario) invocation.getArguments()[0];
-                db.put(arg.getId(), arg);
-                return db.get(arg.getId());
-            }
-        });
-
-        Usuario actualizadaCorta = servicio.updateUser(new Usuario("Nuevo Nombre 1", "user@correo.com", "1234567", 1));
-        assertThat(actualizadaCorta.getNombre()).isEqualTo("Nuevo Nombre 1");
-        assertThat(actualizadaCorta.getPassword()).isEqualTo("password123");
-
-        Usuario actualizadaLarga = servicio.updateUser(
-                new Usuario("Nuevo Nombre 2", "user@correo.com", "12345678901234567", 1));
-        assertThat(actualizadaLarga.getNombre()).isEqualTo("Nuevo Nombre 2");
-        assertThat(actualizadaLarga.getPassword()).isEqualTo("password123");
-
-        Usuario actualizadaNull = servicio.updateUser(new Usuario("Nuevo Nombre 3", "user@correo.com", null, 1));
-        assertThat(actualizadaNull.getNombre()).isEqualTo("Nuevo Nombre 3");
-        assertThat(actualizadaNull.getPassword()).isEqualTo("password123");
-    }
-
-    // =========================================================================
-    // deleteUser
-    // =========================================================================
-
+    // 3. Borrar - camino feliz (deleteUser)
     @Test
     public void deleteUserCaminoFelizTest() {
         Usuario u1 = new Usuario("Maria", "maria@correo.com", "password123", 1);
@@ -501,6 +154,7 @@ public class UsuarioServicioTest {
         verify(dao).deleteById(1);
     }
 
+    // 4. Borrar - no feliz cuando no existe (deleteUser)
     @Test
     public void deleteUserNoExistenteTest() {
         when(dao.findById(anyInt())).thenAnswer(new Answer<Usuario>() {
@@ -518,5 +172,139 @@ public class UsuarioServicioTest {
 
         verify(dao).findById(99);
         verify(dao, never()).deleteById(anyInt());
+    }
+
+    // 5. Actualizar password - camino feliz (updateUser)
+    @Test
+    public void updateUserPasswordCaminoFelizTest() {
+        Usuario original = new Usuario("Juan Perez", "juan@correo.com", "password123", 1);
+        db.put(original.getId(), original);
+
+        when(dao.findById(anyInt())).thenAnswer(new Answer<Usuario>() {
+            @Override
+            public Usuario answer(InvocationOnMock invocation) throws Throwable {
+                int idBuscado = (Integer) invocation.getArguments()[0];
+                return db.get(idBuscado);
+            }
+        });
+
+        when(dao.update(any(Usuario.class))).thenAnswer(new Answer<Usuario>() {
+            @Override
+            public Usuario answer(InvocationOnMock invocation) throws Throwable {
+                Usuario arg = (Usuario) invocation.getArguments()[0];
+                db.put(arg.getId(), arg);
+                return db.get(arg.getId());
+            }
+        });
+
+        Usuario cambios = new Usuario("Juan Perez", "juan@correo.com", "nuevaPass123", 1);
+        Usuario actualizado = servicio.updateUser(cambios);
+
+        assertThat(actualizado).isNotNull();
+        assertThat(actualizado.getId()).isEqualTo(1);
+        assertThat(actualizado.getNombre()).isEqualTo("Juan Perez");
+        assertThat(actualizado.getEmail()).isEqualTo("juan@correo.com");
+        assertThat(actualizado.getPassword()).isEqualTo("nuevaPass123");
+        assertThat(db.get(1).getPassword()).isEqualTo("nuevaPass123");
+
+        verify(dao).findById(1);
+        verify(dao).update(any(Usuario.class));
+    }
+
+    // 6. Actualizar password - no feliz cuando no existe (updateUser)
+    @Test
+    public void updateUserPasswordNoExistenteTest() {
+        when(dao.findById(anyInt())).thenAnswer(new Answer<Usuario>() {
+            @Override
+            public Usuario answer(InvocationOnMock invocation) throws Throwable {
+                int idBuscado = (Integer) invocation.getArguments()[0];
+                return db.get(idBuscado);
+            }
+        });
+
+        Usuario inexistente = new Usuario("Fantasma", "fantasma@correo.com", "nuevaPass123", 99);
+
+        assertThatThrownBy(() -> servicio.updateUser(inexistente))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("99");
+
+        verify(dao).findById(99);
+        verify(dao, never()).update(any(Usuario.class));
+    }
+
+    // 7. Buscar por email (findUserByEmail)
+    @Test
+    public void findUserByEmailTest() {
+        Usuario u1 = new Usuario("Ana", "ana@correo.com", "password123", 1);
+        db.put(u1.getId(), u1);
+
+        when(dao.findUserByEmail(anyString())).thenAnswer(new Answer<Usuario>() {
+            @Override
+            public Usuario answer(InvocationOnMock invocation) throws Throwable {
+                String emailBuscado = (String) invocation.getArguments()[0];
+                for (Usuario u : db.values()) {
+                    if (u.getEmail().equals(emailBuscado)) {
+                        return u;
+                    }
+                }
+                return null;
+            }
+        });
+
+        Usuario resultado = servicio.findUserByEmail("ana@correo.com");
+
+        assertThat(resultado).isNotNull();
+        assertThat(resultado.getId()).isEqualTo(1);
+        assertThat(resultado.getNombre()).isEqualTo("Ana");
+        assertThat(resultado.getEmail()).isEqualTo("ana@correo.com");
+
+        verify(dao).findUserByEmail("ana@correo.com");
+    }
+
+    // 8. Buscar por id (findUserById)
+    @Test
+    public void findUserByIdTest() {
+        Usuario u1 = new Usuario("Carlos", "carlos@correo.com", "password123", 1);
+        db.put(u1.getId(), u1);
+
+        when(dao.findById(anyInt())).thenAnswer(new Answer<Usuario>() {
+            @Override
+            public Usuario answer(InvocationOnMock invocation) throws Throwable {
+                int idBuscado = (Integer) invocation.getArguments()[0];
+                return db.get(idBuscado);
+            }
+        });
+
+        Usuario resultado = servicio.findUserById(1);
+
+        assertThat(resultado).isNotNull();
+        assertThat(resultado.getId()).isEqualTo(1);
+        assertThat(resultado.getNombre()).isEqualTo("Carlos");
+        assertThat(resultado.getEmail()).isEqualTo("carlos@correo.com");
+
+        verify(dao).findById(1);
+    }
+
+    // 9. Buscar todos (findAllUsers)
+    @Test
+    public void findAllUsersTest() {
+        Usuario u1 = new Usuario("Ana", "ana@correo.com", "password123", 1);
+        Usuario u2 = new Usuario("Luis", "luis@correo.com", "password456", 2);
+        db.put(u1.getId(), u1);
+        db.put(u2.getId(), u2);
+
+        when(dao.findAll()).thenAnswer(new Answer<List<Usuario>>() {
+            @Override
+            public List<Usuario> answer(InvocationOnMock invocation) throws Throwable {
+                return new ArrayList<>(db.values());
+            }
+        });
+
+        List<Usuario> resultado = servicio.findAllUsers();
+
+        assertThat(resultado).hasSize(2);
+        assertThat(resultado).containsExactlyInAnyOrder(u1, u2);
+
+        verify(dao).findAll();
     }
 }

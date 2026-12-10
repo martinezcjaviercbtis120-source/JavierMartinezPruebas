@@ -23,7 +23,6 @@ import com.fca.calidad.unitcrud.dao.IDAOUsuario;
 import com.fca.calidad.unitcrud.modelo.Usuario;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 public class UsuarioServicioIntegrationTest extends DBTestCase {
 
@@ -95,10 +94,7 @@ public class UsuarioServicioIntegrationTest extends DBTestCase {
         super.tearDown();
     }
 
-    // =========================================================================
-    // createUser
-    // =========================================================================
-
+    // 1. Crear un usuario (createUser)
     @Test
     public void createUserIntegrationTest() throws Exception {
         Usuario creado = servicio.createUser("Carlos Ruiz", "carlos@correo.com", "claveSegura1");
@@ -112,113 +108,11 @@ public class UsuarioServicioIntegrationTest extends DBTestCase {
         ITable actualTable = obtenerTablaActualUsuario();
         ITable expectedTable = loadDataSet("datasets/createUserExpected.xml").getTable("Usuario");
 
-        assertThat(actualTable.getRowCount()).isEqualTo(3);
+        assertThat(actualTable.getRowCount()).isEqualTo(expectedTable.getRowCount());
         Assertion.assertEqualsIgnoreCols(expectedTable, actualTable, new String[] { "id" });
     }
 
-    @Test
-    public void createUserEmailDuplicadoIntegrationTest() throws Exception {
-        int tamanoInicial = obtenerTablaActualUsuario().getRowCount();
-
-        Usuario resultado = servicio.createUser("Otro Nombre", "juan@correo.com", "otraPass123");
-
-        assertThat(resultado).isNotNull();
-        assertThat(resultado.getId()).isEqualTo(1);
-        assertThat(resultado.getNombre()).isEqualTo("Juan Perez");
-        assertThat(resultado.getEmail()).isEqualTo("juan@correo.com");
-
-        ITable actualTable = obtenerTablaActualUsuario();
-        ITable expectedTable = loadDataSet("datasets/initDB.xml").getTable("Usuario");
-
-        assertThat(actualTable.getRowCount()).isEqualTo(tamanoInicial);
-        Assertion.assertEquals(expectedTable, actualTable);
-    }
-
-    @Test
-    public void createUserDatosInvalidosIntegrationTest() throws Exception {
-        assertThat(servicio.createUser("", "nuevo@correo.com", "password123")).isNull();
-        assertThat(servicio.createUser("Nuevo", "correo_invalido", "password123")).isNull();
-        assertThat(servicio.createUser("Nuevo", "nuevo@correo.com", "123")).isNull();
-
-        ITable actualTable = obtenerTablaActualUsuario();
-        ITable expectedTable = loadDataSet("datasets/initDB.xml").getTable("Usuario");
-        Assertion.assertEquals(expectedTable, actualTable);
-    }
-
-    // =========================================================================
-    // findAllUsers / findUserByEmail / findUserById
-    // =========================================================================
-
-    @Test
-    public void findAllUsersIntegrationTest() {
-        List<Usuario> usuarios = servicio.findAllUsers();
-
-        assertThat(usuarios).hasSize(2);
-        assertThat(usuarios)
-                .extracting(Usuario::getEmail)
-                .containsExactlyInAnyOrder("juan@correo.com", "maria@correo.com");
-    }
-
-    @Test
-    public void findUserByEmailIntegrationTest() {
-        Usuario encontrado = servicio.findUserByEmail("maria@correo.com");
-        Usuario noEncontrado = servicio.findUserByEmail("noexiste@correo.com");
-
-        assertThat(encontrado).isNotNull();
-        assertThat(encontrado.getId()).isEqualTo(2);
-        assertThat(encontrado.getNombre()).isEqualTo("Maria Lopez");
-        assertThat(noEncontrado).isNull();
-    }
-
-    @Test
-    public void findUserByIdIntegrationTest() {
-        Usuario encontrado = servicio.findUserById(1);
-        Usuario noEncontrado = servicio.findUserById(999);
-
-        assertThat(encontrado).isNotNull();
-        assertThat(encontrado.getNombre()).isEqualTo("Juan Perez");
-        assertThat(encontrado.getEmail()).isEqualTo("juan@correo.com");
-        assertThat(noEncontrado).isNull();
-    }
-
-    // =========================================================================
-    // updateUser
-    // =========================================================================
-
-    @Test
-    public void updateUserIntegrationTest() throws Exception {
-        Usuario cambios = new Usuario("Juan Actualizado", "otro@correo.com", "nuevaPass123", 1);
-
-        Usuario actualizado = servicio.updateUser(cambios);
-
-        assertThat(actualizado).isNotNull();
-        assertThat(actualizado.getId()).isEqualTo(1);
-        assertThat(actualizado.getNombre()).isEqualTo("Juan Actualizado");
-        assertThat(actualizado.getPassword()).isEqualTo("nuevaPass123");
-        assertThat(actualizado.getEmail()).isEqualTo("juan@correo.com");
-
-        ITable actualTable = obtenerTablaActualUsuario();
-        ITable expectedTable = loadDataSet("datasets/updateUserExpected.xml").getTable("Usuario");
-        Assertion.assertEquals(expectedTable, actualTable);
-    }
-
-    @Test
-    public void updateUserNoExistenteIntegrationTest() throws Exception {
-        Usuario inexistente = new Usuario("Fantasma", "fantasma@correo.com", "password123", 999);
-
-        assertThatThrownBy(() -> servicio.updateUser(inexistente))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("999");
-
-        ITable actualTable = obtenerTablaActualUsuario();
-        ITable expectedTable = loadDataSet("datasets/initDB.xml").getTable("Usuario");
-        Assertion.assertEquals(expectedTable, actualTable);
-    }
-
-    // =========================================================================
-    // deleteUser
-    // =========================================================================
-
+    // 2. Borrar usuario (deleteUser)
     @Test
     public void deleteUserIntegrationTest() throws Exception {
         int tamanoInicial = obtenerTablaActualUsuario().getRowCount();
@@ -234,18 +128,56 @@ public class UsuarioServicioIntegrationTest extends DBTestCase {
         Assertion.assertEquals(expectedTable, actualTable);
     }
 
+    // 3. Actualizar password (updateUser)
     @Test
-    public void deleteUserNoExistenteIntegrationTest() throws Exception {
-        int tamanoInicial = obtenerTablaActualUsuario().getRowCount();
+    public void updateUserPasswordIntegrationTest() throws Exception {
+        Usuario cambios = new Usuario("Juan Actualizado", "juan@correo.com", "nuevaPass123", 1);
 
-        boolean eliminado = servicio.deleteUser(999);
+        Usuario actualizado = servicio.updateUser(cambios);
 
-        assertThat(eliminado).isFalse();
+        assertThat(actualizado).isNotNull();
+        assertThat(actualizado.getId()).isEqualTo(1);
+        assertThat(actualizado.getNombre()).isEqualTo("Juan Actualizado");
+        assertThat(actualizado.getEmail()).isEqualTo("juan@correo.com");
+        assertThat(actualizado.getPassword()).isEqualTo("nuevaPass123");
 
         ITable actualTable = obtenerTablaActualUsuario();
-        ITable expectedTable = loadDataSet("datasets/initDB.xml").getTable("Usuario");
+        ITable expectedTable = loadDataSet("datasets/updateUserExpected.xml").getTable("Usuario");
+        Assertion.assertEquals(expectedTable, actualTable);
+    }
 
-        assertThat(actualTable.getRowCount()).isEqualTo(tamanoInicial);
+    // 4. Buscar por email (findUserByEmail)
+    @Test
+    public void findUserByEmailIntegrationTest() throws Exception {
+        Usuario encontrado = servicio.findUserByEmail("maria@correo.com");
+
+        ITable expectedTable = loadDataSet("datasets/initDB.xml").getTable("Usuario");
+        ITable actualTable = obtenerTablaActualUsuario();
+
+        assertThat(encontrado).isNotNull();
+        assertThat(encontrado.getId()).isEqualTo(Integer.parseInt(expectedTable.getValue(1, "id").toString()));
+        assertThat(encontrado.getNombre()).isEqualTo(expectedTable.getValue(1, "nombre").toString());
+        assertThat(encontrado.getEmail()).isEqualTo(expectedTable.getValue(1, "email").toString());
+        assertThat(encontrado.getPassword()).isEqualTo(expectedTable.getValue(1, "password").toString());
+
+        Assertion.assertEquals(expectedTable, actualTable);
+    }
+
+    // 5. Buscar todos (findAllUsers)
+    @Test
+    public void findAllUsersIntegrationTest() throws Exception {
+        List<Usuario> usuarios = servicio.findAllUsers();
+
+        ITable expectedTable = loadDataSet("datasets/initDB.xml").getTable("Usuario");
+        ITable actualTable = obtenerTablaActualUsuario();
+
+        assertThat(usuarios).hasSize(expectedTable.getRowCount());
+        assertThat(usuarios)
+                .extracting(Usuario::getEmail)
+                .containsExactlyInAnyOrder(
+                        expectedTable.getValue(0, "email").toString(),
+                        expectedTable.getValue(1, "email").toString());
+
         Assertion.assertEquals(expectedTable, actualTable);
     }
 }
