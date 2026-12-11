@@ -2,6 +2,9 @@
 # See: https://circleci.com/docs/reference/configuration-reference/
 version: 2.1
 
+orbs:
+  browser-tools: circleci/browser-tools@2
+
 # Define a job to be invoked later in a workflow.
 # See: https://circleci.com/docs/guides/orchestrate/jobs-steps/#jobs-overview & https://circleci.com/docs/reference/configuration-reference/#jobs
 jobs:
@@ -12,7 +15,7 @@ jobs:
     docker:
       # Specify the version you desire here
       # See: https://circleci.com/developer/images/image/cimg/openjdk
-      - image: cimg/openjdk:23.0
+      - image: cimg/openjdk:23.0-browsers
       - image: cimg/mysql:8.0
         environment:
           MYSQL_ROOT_PASSWORD: "123456"
@@ -53,6 +56,25 @@ jobs:
       - run:
           name: Ejecutando pruebas de integracion
           command: mvn -B test -Dtest=UsuarioServicioIntegrationTest
+      - browser-tools/install_chrome
+      - browser-tools/install_chromedriver
+      - run:
+          name: Activando aplicacion en Render
+          command: |
+            for i in $(seq 1 20); do
+              STATUS=$(curl -s -o /dev/null -w "%{http_code}" --max-time 30 https://mern-crud-mpfr.onrender.com/ || true)
+              echo "Intento $i/20 - HTTP $STATUS"
+              if [ "$STATUS" = "200" ]; then
+                echo "Aplicacion en Render activa"
+                exit 0
+              fi
+              sleep 5
+            done
+            echo "Error: la aplicacion en Render no respondio con HTTP 200"
+            exit 1
+      - run:
+          name: Ejecutando pruebas funcionales
+          command: mvn -B test -Dtest=MernCrudFunctionalTest -Dheadless=true
 
 # Orchestrate jobs using workflows
 # See: https://circleci.com/docs/guides/orchestrate/workflows/ & https://circleci.com/docs/reference/configuration-reference/#workflows
