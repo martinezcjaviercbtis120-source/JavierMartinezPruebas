@@ -75,6 +75,8 @@ jobs:
       - run:
           name: Ejecutando pruebas funcionales
           command: mvn -B test -Dtest=MernCrudFunctionalTest -Dheadless=true
+      - store_test_results:
+          path: target/surefire-reports
 
 # Orchestrate jobs using workflows
 # See: https://circleci.com/docs/guides/orchestrate/workflows/ & https://circleci.com/docs/reference/configuration-reference/#workflows
