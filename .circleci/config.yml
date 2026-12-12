@@ -2,6 +2,9 @@
 # See: https://circleci.com/docs/reference/configuration-reference/
 version: 2.1
 
+orbs:
+  browser-tools: circleci/browser-tools@2
+
 # Define a job to be invoked later in a workflow.
 # See: https://circleci.com/docs/guides/orchestrate/jobs-steps/#jobs-overview & https://circleci.com/docs/reference/configuration-reference/#jobs
 jobs:
@@ -12,7 +15,13 @@ jobs:
     docker:
       # Specify the version you desire here
       # See: https://circleci.com/developer/images/image/cimg/openjdk
-      - image: cimg/openjdk:23.0
+      - image: cimg/openjdk:23.0-browsers
+      - image: cimg/mysql:8.0
+        environment:
+          MYSQL_ROOT_PASSWORD: "123456"
+          MYSQL_ROOT_HOST: "%"
+          MYSQL_DATABASE: calidadSoftware2026
+        command: ["mysqld", "--port=3307"]
 
     # Add steps to the job
     # See: https://circleci.com/docs/guides/orchestrate/jobs-steps/#steps-overview & https://circleci.com/docs/reference/configuration-reference/#steps
@@ -24,13 +33,50 @@ jobs:
       - run:
           name: Build
           command: mvn -B -DskipTests clean package
-      # Then run your tests!
       - run:
-          name: Test calculadora
-          command: mvn test -Dtest =CalculadoraTest
+          name: Ejecutando pruebas unitarias
+          command: mvn -B test -Dtest=UsuarioServicioTest
       - run:
-          name: Test UsuarioServicio
-          command: mvn test -Dtest =UsuarioServicioTest
+          name: Esperando a que MySQL este listo
+          command: |
+            sudo apt-get update && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y mysql-client
+            for i in $(seq 1 30); do
+              if MYSQL_PWD=123456 mysql -h 127.0.0.1 -P 3307 -u root -e "USE calidadSoftware2026; SELECT 1;" >/dev/null 2>&1; then
+                echo "MySQL listo en el puerto 3307"
+                exit 0
+              fi
+              echo "Esperando a MySQL... intento $i/30"
+              sleep 2
+            done
+            echo "Error: MySQL no respondio a tiempo"
+            exit 1
+      - run:
+          name: Creando tablas
+          command: grep -v "GTID_PURGED" src/test/resources/schema.sql | MYSQL_PWD=123456 mysql -h 127.0.0.1 -P 3307 -u root calidadSoftware2026
+      - run:
+          name: Ejecutando pruebas de integracion
+          command: mvn -B test -Dtest=UsuarioServicioIntegrationTest
+      - browser-tools/install_chrome
+      - browser-tools/install_chromedriver
+      - run:
+          name: Activando aplicacion en Render
+          command: |
+            for i in $(seq 1 20); do
+              STATUS=$(curl -s -o /dev/null -w "%{http_code}" --max-time 30 https://mern-crud-mpfr.onrender.com/ || true)
+              echo "Intento $i/20 - HTTP $STATUS"
+              if [ "$STATUS" = "200" ]; then
+                echo "Aplicacion en Render activa"
+                exit 0
+              fi
+              sleep 5
+            done
+            echo "Error: la aplicacion en Render no respondio con HTTP 200"
+            exit 1
+      - run:
+          name: Ejecutando pruebas funcionales
+          command: mvn -B test -Dtest=MernCrudFunctionalTest -Dheadless=true
+      - store_test_results:
+          path: target/surefire-reports
 
 # Orchestrate jobs using workflows
 # See: https://circleci.com/docs/guides/orchestrate/workflows/ & https://circleci.com/docs/reference/configuration-reference/#workflows

@@ -31,6 +31,8 @@ public class MernCrudFunctionalTest {
         ChromeOptions options = new ChromeOptions();
         if (Boolean.getBoolean("headless")) {
             options.addArguments("--headless=new");
+            options.addArguments("--no-sandbox");
+            options.addArguments("--disable-dev-shm-usage");
             options.addArguments("--window-size=1440,900");
         } else {
             options.addArguments("--start-maximized");

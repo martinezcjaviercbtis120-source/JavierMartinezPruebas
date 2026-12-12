@@ -1,0 +1,2 @@
+# Proyecto Final Calidad de Software
+[![CircleCI](https://dl.circleci.com/status-badge/img/gh/martinezcjaviercbtis120-source/JavierMartinezPruebas/tree/main.svg?style=svg&circle-token=CCIPRJ_AEsyJcDCVrkAyFDbpkqh9g_d45a7dc4123f4830ee0186be1a66281499c64ef8)](https://dl.circleci.com/status-badge/redirect/gh/martinezcjaviercbtis120-source/JavierMartinezPruebas/tree/main)
