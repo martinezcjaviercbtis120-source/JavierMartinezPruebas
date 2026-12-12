@@ -143,7 +143,7 @@ public class UsuarioServicioTest {
             }
         });
 
-        boolean eliminado = servicio.deleteUser(2);
+        boolean eliminado = servicio.deleteUser(1);
 
         assertThat(eliminado).isTrue();
         assertThat(db.size()).isEqualTo(tamanoInicial - 1);
