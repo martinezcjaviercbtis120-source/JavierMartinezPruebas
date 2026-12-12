@@ -121,7 +121,7 @@ public class UsuarioServicioTest {
     // 3. Borrar - camino feliz (deleteUser)
     @Test
     public void deleteUserCaminoFelizTest() {
-        Usuario u1 = new Usuario("Maria", "maria@correo.com", "password123", 1);
+        Usuario u1 = new Usuario("Oscar", "maria@correo.com", "password123", 1);
         Usuario u2 = new Usuario("Pedro", "pedro@correo.com", "password456", 2);
         db.put(u1.getId(), u1);
         db.put(u2.getId(), u2);
@@ -143,7 +143,7 @@ public class UsuarioServicioTest {
             }
         });
 
-        boolean eliminado = servicio.deleteUser(1);
+        boolean eliminado = servicio.deleteUser(2);
 
         assertThat(eliminado).isTrue();
         assertThat(db.size()).isEqualTo(tamanoInicial - 1);
